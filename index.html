@@ -391,6 +391,14 @@ function hpType(e) {
   return m ? m[1].toUpperCase() : "";
 }
 function hpTeacher(e) { return hpField(e, "Enseignants?"); }
+/* Campus : on ne garde que Lille (les autres campus ont leur nom ou un code [XXX] autre que [LIL]) */
+const AUTRE_CAMPUS = /grand\s*paris\s*sud|s[ée]nart|toulouse|nantes|strasbourg|vend[ée]e|la\s*roche|bretagne|vannes|\[(?!lil\])[a-z]{3}\]/i;
+const autreCampus = (...t) => AUTRE_CAMPUS.test(t.filter(Boolean).join(" "));
+let _codes = null, _codesN = -1;
+function subjCode(subject) {
+  if (_codesN !== S.hpEvents.length) { _codes = {}; _codesN = S.hpEvents.length; S.hpEvents.forEach(e => { const mat = hpField(e, "Mati[eè]re"); const parts = mat.split(/\s+-\s+/); if (parts.length > 1) _codes[norm(hpSubject(e))] = parts[0]; }); }
+  return _codes[norm(subject)] || "";
+}
 /* Matière d'une échéance Moodle : CATEGORIES contient le nom du cours */
 function moodleSubject(e) { return (e.cat || "").trim(); }
 
@@ -464,6 +472,8 @@ function courseFor(subject) {
   const al = S.settings.aliases[norm(subject)];
   if (al === "none") return null;
   if (al) return S.courses.find(c => String(c.id) === String(al)) || null;
+  const code = subjCode(subject);
+  if (code) { const cw = norm(code).split(" ").filter(Boolean); const hit = S.courses.find(c => { const nw = norm(c.name + " " + c.short).split(" "); return cw.every(w => nw.includes(w)); }); if (hit) return hit; }
   const words = norm(subject).split(" ").filter(w => w.length > 1);
   if (!words.length) return null;
   let best = null, score = 0;
@@ -477,7 +487,7 @@ function courseFor(subject) {
 }
 function resourcesFor(subject, n = 3) {
   const c = courseFor(subject); if (!c) return { course: null, items: [] };
-  const all = c.sections.flatMap(s => s.modules).filter(m => ["resource","folder","url","page","book"].includes(m.type));
+  const all = (c.sections || []).flatMap(s => s.modules).filter(m => ["resource","folder","url","page","book"].includes(m.type));
   return { course: c, items: all.slice(-n).reverse() }; // les plus récents sont en bas des cours Moodle
 }
 function resChips(subject) {
@@ -489,7 +499,7 @@ function resChips(subject) {
 /* ============ données combinées ============ */
 function allHomework() {
   const manual = S.homework.map(h => ({ ...h, src: "manual" }));
-  const md = S.moodleEvents.map(e => ({
+  const md = S.moodleEvents.filter(e => !autreCampus(e.summary, e.cat)).map(e => ({
     id: "m:" + e.uid, title: e.summary.replace(/\s*(doit être rendu|doit être effectué|est dû|est à rendre|due|ouvre|ferme)\s*$/i, "") || e.summary,
     subject: moodleSubject(e), due: e.end || e.start, prio: "n", done: !!S.moodleDone[e.uid], src: "moodle", muid: e.uid, desc: e.desc
   }));
@@ -696,7 +706,7 @@ function hwSheet() {
 let courseQuery = "";
 function rCourses() {
   const q = norm(courseQuery);
-  const list = S.courses.map(c => {
+  const list = S.courses.filter(c => !autreCampus(c.name)).map(c => {
     if (!q) return c;
     if (norm(c.name).includes(q)) return c;
     const sections = c.sections.map(s => ({ ...s, modules: s.modules.filter(m => norm(m.name).includes(q)) })).filter(s => s.modules.length);
@@ -704,15 +714,15 @@ function rCourses() {
   }).filter(Boolean);
   $("#v-courses").innerHTML = `
     <h1>Cours</h1><div class="sub">Tes ressources Moodle, rangées par matière</div>
-    ${!S.courses.length ? `<div class="empty" style="margin-top:16px"><b>Moodle n'est pas encore relié</b>Ajoute l'adresse de Moodle et ta clé de sécurité dans les réglages.<div style="margin-top:10px"><button class="btn pri sm" data-go="settings">Réglages</button></div></div>` : `
+    ${!S.courses.length ? `<div class="empty" style="margin-top:16px"><b>Aucun cours chargé</b>Importe le fichier de tes cours Moodle (Réglages → Sauvegarde → Importer).<div style="margin-top:10px"><button class="btn pri sm" data-go="settings">Réglages</button></div></div>` : `
     <div style="margin:14px 0"><input class="search" id="cq" placeholder="Rechercher un cours ou un document…" value="${esc(courseQuery)}"></div>
     <div class="list">${list.map(c => `
       <div class="card course ${c._open ? "open" : ""}">
-        <button data-course><span class="ic" style="background:${colorOf(c.name)}">${initials(c.short || c.name)}</span>
-          <span style="flex:1;min-width:0"><b style="display:block">${esc(c.name)}</b><span class="muted small">${c.sections.reduce((n, s) => n + s.modules.length, 0)} éléments</span></span>
+        <button data-course><span class="ic" style="background:${colorOf(c.name)}">${initials(c.name.replace(/^[A-Z]+\s*-\s*/, ""))}</span>
+          <span style="flex:1;min-width:0"><b style="display:block">${esc(c.name)}</b><span class="muted small">${c.sections.length ? c.sections.reduce((n, s) => n + s.modules.length, 0) + " éléments" : esc(c.short || "Moodle")}</span></span>
           <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg></button>
         <div class="body">
-          ${c.sections.map(s => `<div class="sec"><h4>${esc(s.name)}</h4>${s.modules.map(m => `<a class="mod" href="${esc(m.file || m.url)}" target="_blank" rel="noopener"><span class="ty">${esc(modLabel(m.type))}</span><span style="flex:1;min-width:0">${esc(m.name)}</span></a>`).join("")}</div>`).join("") || '<div class="muted small" style="padding-top:8px">Contenu non disponible.</div>'}
+          ${c.sections.map(s => `<div class="sec"><h4>${esc(s.name)}</h4>${s.modules.map(m => `<a class="mod" href="${esc(m.file || m.url)}" target="_blank" rel="noopener"><span class="ty">${esc(modLabel(m.type))}</span><span style="flex:1;min-width:0">${esc(m.name)}</span></a>`).join("")}</div>`).join("") || '<div class="muted small" style="padding-top:8px">Ouvre le cours dans Moodle pour voir ses documents.</div>'}
           <div style="margin-top:12px"><a class="btn sm ghost" href="${esc(c.url)}" target="_blank" rel="noopener">Ouvrir dans Moodle</a></div>
         </div>
       </div>`).join("") || '<div class="empty">Aucun résultat</div>'}</div>`}`;
@@ -1102,6 +1112,7 @@ function answer(raw) {
     let mods = (c ? [c] : S.courses).flatMap(co => co.sections.flatMap(s => s.modules.map(m => ({ ...m, co, sec: s.name }))));
     if (kw.length) mods = mods.filter(m => kw.some(w => wMatch(w, norm(m.name + " " + m.sec))));
     if (!c && !kw.length) return `De quelle matière ? Par exemple : « documents de ${esc(S.courses[0].name)} ».`;
+    if (c && !(c.sections || []).length) return `Les documents de <b>${esc(c.name)}</b> sont sur Moodle :<div class="ans-acts"><a class="btn sm pri" href="${esc(c.url)}" target="_blank" rel="noopener">Ouvrir le cours</a></div>`;
     if (!mods.length) return `Je ne trouve pas de document${kw.length ? " sur « " + esc(kw.join(" ")) + " »" : ""}${c ? " dans <b>" + esc(c.name) + "</b>" : ""}.${c ? `<div class="ans-acts"><a class="btn sm" href="${esc(c.url)}" target="_blank" rel="noopener">Ouvrir le cours</a></div>` : ""}`;
     return `${c ? "Dans <b>" + esc(c.name) + "</b>" : "J'ai trouvé"} :<div class="res" style="margin-top:8px">${mods.slice(-8).reverse().map(m => `<a class="reslink" href="${esc(m.file || m.url)}" target="_blank" rel="noopener">📄 ${esc(m.name)}</a>`).join("")}</div>${c ? `<div class="ans-acts"><a class="btn sm" href="${esc(c.url)}" target="_blank" rel="noopener">Ouvrir le cours dans Moodle</a></div>` : ""}`;
   }
@@ -1244,6 +1255,7 @@ $("#jsonIn").onchange = async ev => {
     if (Array.isArray(j.projects)) S.projects = j.projects;
     if (j.moodleDone) S.moodleDone = j.moodleDone;
     if (j.aliases) S.settings.aliases = j.aliases;
+    if (Array.isArray(j.courses)) S.courses = j.courses;
     save(); render(); toast("Sauvegarde importée");
   } catch (e) { toast("Fichier de sauvegarde illisible"); }
   ev.target.value = "";
