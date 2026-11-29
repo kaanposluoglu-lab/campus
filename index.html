@@ -266,6 +266,39 @@ nav.tabs button.mid svg{color:var(--ac2)}
 .ra .v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ra .gauge{height:5px;margin-top:6px}
 .ra.wait{color:var(--mu)}
+.stb{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);white-space:nowrap;flex:none}
+.ra .h .stb,.aa .h .stb{flex:none}
+.sk .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sk .body .full{display:block;-webkit-line-clamp:unset;margin:0 0 6px}
+.gauge.sm{height:5px;margin-top:7px}
+.gauge.sm b{top:-3px;bottom:-3px}
+.aas{margin-top:6px;display:flex;flex-direction:column;gap:6px}
+.aa{background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:0}
+.aa summary{list-style:none;cursor:pointer;padding:10px 12px}
+.aa summary::-webkit-details-marker{display:none}
+.aa .h{display:flex;gap:8px;align-items:flex-start}
+.aa .h .t{flex:1;font-size:13px;font-weight:600}
+.aa .inf{font-size:12px;color:var(--mu);margin-top:6px}
+.aa .inf::after{content:" · voir les critères";color:var(--ac2)}
+.aa[open] .inf::after{content:""}
+.aa.ratt{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.aa.now{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+.crs{list-style:none;margin:0;padding:0 12px 10px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.cr{display:flex;gap:9px;font-size:12.5px}
+.cr .ic{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--s3);color:var(--mu)}
+.cr.ok .ic{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.cr.lost .ic{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.cr.now .ic{color:var(--warn)}
+.cr.ok > div > div:first-child{color:var(--mu)}
+.evs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;color:var(--mu2);font-size:11px}
+.evc{background:var(--s3);color:var(--mu);border-radius:6px;padding:1px 6px;font-size:10.5px}
+.evc.cur{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.card.urg{padding:10px}
+.card.urg .aa{margin-top:8px}
+.skh{font-size:15px;margin:16px 0 8px}
+.steps{padding-left:20px;display:flex;flex-direction:column;gap:12px;font-size:14px}
+.steps .btn{margin:8px 0 4px}
+.ra{padding:12px 0}
 .dom{font-size:10.5px;font-weight:700;color:var(--mu);background:var(--s2);padding:1px 6px;border-radius:6px;margin-top:4px;display:inline-block}
 .note{font-size:12.5px;color:var(--mu);background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0}
 </style>
@@ -1098,20 +1131,28 @@ function evLine(e, withDay) {
 function answer(raw) {
   const q = norm(raw).replace(/\bou\s+(est|sont|se|a lieu|ca)\b/g, "ouloc $1").replace(/^ou\b/, "ouloc");
   const words = wordsOf(q), when = parseWhen(q), subj = findSubject(words), tf = typeFilter(q), now = Date.now();
-  const noData = !S.hpEvents.length && !S.courses.length && !allHomework().length && !S.projects.length;
+  const noData = !S.hpEvents.length && !S.courses.length && !allHomework().length && !S.projects.length && !(S.skills && S.skills.list);
   if (/^(bonjour|salut|hello|coucou|hey|yo|wesh)\b/.test(q) && words.length <= 1) return `Salut ! Pose-moi une question sur tes cours, tes salles, tes devoirs ou tes projets.`;
   if (/\b(merci|thanks|top|parfait)\b/.test(q) && words.length <= 2) return `Avec plaisir 👍`;
   if (/\b(aide|help|tu sais faire|que peux tu)\b/.test(q)) return helpText();
   if (noData) return `Je n'ai encore aucune donnée. Connecte Moodle et Hyperplanning, puis repose ta question.<div class="ans-acts"><button class="btn sm pri" data-go="login">Connecter mes comptes</button></div>`;
 
   // --- compétences
-  if (/\b(competence|competences|pitch|portfolio|eportfolio)\b/.test(q) || /\bc\s?0?(1[0-3]|[1-9])\b/.test(q.replace(/\bc est\b/g, ""))) {
+  if (/\b(competence|competences|pitch|portfolio|eportfolio|rattrapage|rattrapages|criteres|critere|apprentissages)\b/.test(q) || /\bc\s?0?(1[0-3]|[1-9])\b/.test(q.replace(/\bc est\b/g, ""))) {
     const sk = S.skills && S.skills.list;
-    if (!sk) return `Tes compétences ne sont pas encore chargées.<div class="ans-acts"><button class="btn sm" data-go="settings">Importer mes données</button></div>`;
+    if (!sk) return `Tes compétences ne sont pas encore chargées.<div class="ans-acts"><button class="btn sm" id="goSkills">Les charger depuis Pitch</button></div>`;
+    const A = skillsAnalyse(), sem = SEMS[A.cur], goB = `<div class="ans-acts"><button class="btn sm" id="goSkills">Voir mes compétences</button></div>`;
+    const line = z => `<div class="ans-ev" style="--c:${ST[z.st].c}"><b>${esc(z.comp.code)}</b> ${esc(z.a.title)} <span class="pill">${z.d}/${z.n} · il en faut ${z.need}</span></div>`;
     const m = q.replace(/\bc est\b/g, "").match(/\bc\s?(\d{1,2})\b/); const one = m && sk.find(c => c.code === "C" + m[1].padStart(2, "0"));
-    if (one) return `<b>${esc(one.code)} · ${esc(one.short)}</b> : ${one.acquis > 0 ? fmtPct(one.acquis) + " validé (objectif " + one.cible + " % en fin de cursus)" : "pas encore évaluée"}.<br><span class="muted small">${esc(one.title)}</span>`;
-    const st = sk.filter(c => c.acquis > 0).sort((a, b) => b.acquis - a.acquis), no = sk.filter(c => !(c.acquis > 0));
-    return `${st.length}/${sk.length} compétences commencées, tout ce qui a été évalué est acquis 👍${st.slice(0, 3).map(c => `<div class="ans-ev" style="--c:var(--ok)"><b>${esc(c.code)}</b> ${esc(c.short)} <span class="pill">${fmtPct(c.acquis)}</span></div>`).join("")}${no.length ? `<div class="muted small" style="margin-top:8px">Pas encore évaluées : ${no.map(c => esc(c.code)).join(", ")}</div>` : ""}<div class="ans-acts"><button class="btn sm" id="goSkills">Voir mes compétences</button></div>`;
+    if (one) {
+      const mine = A.aas.filter(z => z.comp === one), k = st => mine.filter(z => z.st === st);
+      return `<b>${esc(one.code)} · ${esc(skShort(one))}</b> : ${fmtPct(one.acquis || 0)} validé sur le cursus (objectif ${one.cible} %).<br><span class="muted small">${esc(one.title)}</span>`
+        + (A.detail ? `<div style="margin-top:8px">${k("ok").length}/${mine.length} apprentissages validés${k("ratt").length ? `, <b style="color:var(--bad)">${k("ratt").length} en rattrapage</b>` : ""}${k("now").length ? `, <b style="color:var(--warn)">${k("now").length} à valider en ${sem}</b>` : ""}.</div>${[...k("ratt"), ...k("now")].slice(0, 4).map(line).join("")}` : "") + goB;
+    }
+    if (!A.detail) return `Tes compétences n'ont pas encore le détail des critères. Actualise-les depuis Pitch.${goB}`;
+    const ratt = A.aas.filter(z => z.st === "ratt"), now = A.aas.filter(z => z.st === "now"), ok = A.aas.filter(z => z.st === "ok");
+    if (/rattrap/.test(q)) return ratt.length ? `${ratt.length} apprentissage${ratt.length > 1 ? "s" : ""} en rattrapage :${ratt.slice(0, 6).map(line).join("")}${goB}` : `Aucun rattrapage pour l'instant 👍 ${now.length ? `Mais ${now.length} apprentissage${now.length > 1 ? "s" : ""} à valider avant la fin de ${sem}.` : ""}${goB}`;
+    return `${ok.length}/${A.aas.length} apprentissages validés. ${ratt.length ? `<b style="color:var(--bad)">${ratt.length} en rattrapage</b>. ` : "Aucun rattrapage. "}${now.length ? `<b style="color:var(--warn)">${now.length} à valider avant la fin de ${sem}</b> :` : `Rien à boucler en urgence ce semestre.`}${[...ratt, ...now].slice(0, 5).map(line).join("")}${goB}`;
   }
 
   // --- salle / lieu
@@ -1242,42 +1283,148 @@ function rChat() {
 
 /* ============ compétences (Pitch) ============ */
 const DOMAINES = { EEE: "Électronique", ESE: "Énergétique", HUM: "Humanités", ICT: "Stage / entreprise", MIA: "Maths, info, auto", MME: "Méca et matériaux", MEO: "Management", PROJET: "Projets", ERD: "Expérience / discernement" };
+const SK_SHORT = { C01: "Connaissances scientifiques", C02: "Vision système", C03: "Concevoir des solutions", C04: "Innovation et outils numériques", C05: "Démarche scientifique", C06: "Recherche d'informations", C07: "Pilotage (coûts, qualité, délais)", C08: "Management et sécurité", C09: "Écologie et enjeux mondiaux", C10: "Travail d'équipe", C11: "Engagement et entrepreneuriat", C12: "Langues et interculturel", C13: "Connaissance de soi" };
+const SEMS = ["BP.1", "BP.2", "B1.1", "B1.2", "B2.3", "B2.4", "B3.5", "B3.6"];
+const semIdx = s => SEMS.indexOf(String(s || "").toUpperCase());
 const raDom = code => DOMAINES[(code.split("-")[1] || "")] || "";
 const fmtPct = v => (v == null ? "–" : (Math.round(v * 10) / 10).toString().replace(".", ",") + " %");
-function semestreActuel() { const m = new Date().getMonth(); return m >= 7 || m === 0 ? "BP.1" : "BP.2"; }
+const skShort = c => c.short || SK_SHORT[c.code] || c.code;
+function semCourant() {
+  const start = new Date((S.skills && S.skills.start) || "2026-09-01"), now = new Date();
+  const m = now.getMonth(), ay = m >= 7 ? now.getFullYear() : now.getFullYear() - 1;
+  const i = (ay - start.getFullYear()) * 2 + (m >= 7 || m === 0 ? 0 : 1);
+  return Math.max(0, Math.min(SEMS.length - 1, i));
+}
+function semestreActuel() { return SEMS[semCourant()]; }
+/* Analyse : un critère est démontré, encore jouable (prochaines évaluations) ou perdu.
+   Un apprentissage est validé à min % (50 % chez Pitch) de critères démontrés ;
+   s'il ne peut plus y arriver avant son dernier semestre → rattrapage. */
+function critState(c, cur) {
+  if (c.ev.some(e => /^d[ée]montr/i.test(e[3] || ""))) return { st: "ok", last: -1 };
+  const ch = c.ev.filter(e => !e[3] && semIdx(e[0]) >= cur).map(e => semIdx(e[0]));
+  if (!ch.length) return { st: "lost", last: -1 };
+  const last = Math.max(...ch);
+  return { st: last === cur ? "now" : "open", last, first: Math.min(...ch) };
+}
+function aaState(a, cur) {
+  const cr = (a.crit || []).map(c => ({ c, ...critState(c, cur) }));
+  const n = cr.length, d = cr.filter(x => x.st === "ok").length, min = a.min || 50;
+  const need = Math.ceil(min / 100 * n - 1e-9), now = cr.filter(x => x.st === "now").length, open = cr.filter(x => x.st === "open").length;
+  const allSem = cr.flatMap(x => x.c.ev.map(e => semIdx(e[0]))).filter(i => i >= 0);
+  const firstSem = allSem.length ? Math.min(...allSem) : -1, lastSem = cr.reduce((m, x) => Math.max(m, x.last), -1);
+  let st;
+  if (!n) st = "none";
+  else if (d >= need) st = "ok";
+  else if (d + now + open < need) st = "ratt";
+  else if (d + open < need) st = "now";
+  else if (firstSem > cur && d === 0) st = "later";
+  else st = "open";
+  return { cr, n, d, need, min, st, missing: Math.max(0, need - d), lastSem, firstSem, pct: n ? d / n * 100 : 0 };
+}
+function raState(r, cur) {
+  const aas = (r.aa || []).map(a => ({ a, ...aaState(a, cur) })).filter(x => x.st !== "none");
+  const c = k => aas.filter(x => x.st === k).length;
+  let st = !aas.length ? "none" : c("ratt") ? "ratt" : c("now") ? "now" : c("ok") === aas.length ? "ok" : aas.every(x => x.st === "later") ? "later" : "open";
+  return { aas, st, ok: c("ok"), n: aas.length };
+}
+const ST = {
+  ok: { t: "Validé", c: "var(--ok)", i: "✓" },
+  now: { t: "À valider ce semestre", c: "var(--warn)", i: "!" },
+  ratt: { t: "Rattrapage", c: "var(--bad)", i: "✕" },
+  open: { t: "En cours", c: "var(--ac2)", i: "•" },
+  later: { t: "Plus tard", c: "var(--mu)", i: "…" },
+  none: { t: "Pas de critère", c: "var(--mu)", i: "–" }
+};
+const badge = (st, txt) => `<span class="stb" style="--c:${ST[st].c}">${txt || ST[st].t}</span>`;
+function skillsAnalyse() {
+  const sk = S.skills; if (!sk || !sk.list) return null;
+  const cur = semCourant();
+  const comps = sk.list.map(c => { const ras = (c.ra || []).map(r => ({ r, ...raState(r, cur) })); return { c, ras }; });
+  const aas = comps.flatMap(x => x.ras.flatMap(y => y.aas.map(z => ({ comp: x.c, ra: y.r, ...z }))));
+  return { cur, comps, aas, detail: aas.length > 0 };
+}
+function aaLine(z, cur) {
+  const lastTxt = z.lastSem >= 0 ? SEMS[z.lastSem] : "";
+  let info;
+  if (z.st === "ok") info = `${z.d}/${z.n} critères démontrés (il en faut ${z.need})`;
+  else if (z.st === "ratt") info = `${z.d}/${z.n} critères, il en fallait ${z.need} : plus assez d'évaluations prévues`;
+  else if (z.st === "now") info = `Il te manque ${z.missing} critère${z.missing > 1 ? "s" : ""} : à démontrer avant la fin de ${SEMS[cur]}, sinon rattrapage`;
+  else if (z.st === "later") info = `Commence en ${SEMS[z.firstSem] || "?"} · ${z.need} critère${z.need > 1 ? "s" : ""} sur ${z.n} à démontrer`;
+  else info = `Il te manque ${z.missing} critère${z.missing > 1 ? "s" : ""} sur ${z.n} · tu as jusqu'en ${lastTxt}`;
+  const crit = z.cr.map(x => {
+    const ic = x.st === "ok" ? "✓" : x.st === "lost" ? "✕" : "○";
+    const evs = x.c.ev.filter(e => x.st === "ok" ? /^d[ée]montr/i.test(e[3] || "") : (!e[3] && semIdx(e[0]) >= cur)).sort((a, b) => semIdx(a[0]) - semIdx(b[0]));
+    const where = x.st === "lost" ? "plus d'évaluation prévue" : evs.map(e => `<span class="evc ${semIdx(e[0]) === cur ? "cur" : ""}">${esc(e[0])} · ${esc(e[1])}</span>`).join("");
+    return `<li class="cr ${x.st}"><span class="ic">${ic}</span><div><div>${esc(x.c.t)}</div><div class="evs">${where}</div></div></li>`;
+  }).join("");
+  return `<details class="aa ${z.st}"><summary><div class="h"><span class="t">${esc(z.a.title)}</span>${badge(z.st, z.st === "open" ? "Jusqu'en " + lastTxt : "")}</div>
+    <div class="gauge sm"><i style="width:${Math.min(100, z.pct)}%;background:${ST[z.st].c}"></i><b style="left:${z.min}%"></b></div>
+    <div class="inf">${info}</div></summary><ul class="crs">${crit}</ul></details>`;
+}
 function rSkills() {
   const box = $("#skillsBox"); if (!box) return;
-  const sk = S.skills;
-  if (!sk || !sk.list) { box.innerHTML = `<div class="empty" style="margin-top:6px"><b>Aucune compétence chargée</b>Importe le fichier de tes données (Réglages → Sauvegarde → Importer).</div>`; return; }
-  const sem = semestreActuel(), onlySem = S.ui.skSem !== false;
-  const started = sk.list.filter(c => c.acquis > 0), na = sk.list.reduce((a, c) => a + (c.nonAcquis > 0 ? 1 : 0), 0);
-  const moy = started.length ? sk.list.reduce((a, c) => a + (c.acquis || 0), 0) / sk.list.length : 0;
-  const best = [...started].sort((a, b) => b.acquis - a.acquis)[0];
+  const sk = S.skills, A = skillsAnalyse();
+  const syncBtn = `<button class="btn sm pri" id="skSync">Actualiser depuis Pitch</button>`;
+  if (!A) { box.innerHTML = `<div class="empty" style="margin-top:6px"><b>Aucune compétence chargée</b>Ouvre Pitch et clique sur ton favori « Actualiser Campus ».<div style="margin-top:12px">${syncBtn}</div></div>`; bindSk(); return; }
+  const cur = A.cur, semName = SEMS[cur], onlySem = S.ui.skSem !== false;
+  if (!A.detail) {
+    box.innerHTML = `<div class="note">Ces données n'ont pas le détail des critères. Actualise depuis Pitch pour voir ce qu'il te reste à valider et les échéances.</div>${syncBtn}`; bindSk(); return;
+  }
+  const cnt = k => A.aas.filter(z => z.st === k).length;
+  const urgent = A.aas.filter(z => z.st === "ratt" || z.st === "now");
+  const inSem = z => z.cr.some(x => x.c.ev.some(e => semIdx(e[0]) === cur));
   box.innerHTML = `
     <div class="stats" style="margin-top:4px">
-      <div class="stat ok"><b>${started.length}/${sk.list.length}</b><span>compétences commencées</span></div>
-      <div class="stat"><b>${fmtPct(moy)}</b><span>en moyenne</span></div>
-      <div class="stat ${na ? "bad" : "ok"}"><b>${na}</b><span>avec du non acquis</span></div>
+      <div class="stat ok"><b>${cnt("ok")}</b><span>apprentissages validés</span></div>
+      <div class="stat ${cnt("now") ? "warn" : "ok"}"><b>${cnt("now")}</b><span>à valider en ${semName}</span></div>
+      <div class="stat ${cnt("ratt") ? "bad" : "ok"}"><b>${cnt("ratt")}</b><span>en rattrapage</span></div>
     </div>
-    <div class="note">Le pourcentage, c'est la part de la compétence que tu as validée <b>sur tout ton cursus</b>. L'objectif est ${sk.list[0].cible} % à la fin du diplôme, donc c'est normal qu'il soit bas en 1re année. Tout ce qui a été évalué jusqu'ici est acquis${best ? ` ; ton point fort pour l'instant : <b>${esc(best.short)}</b>` : ""}.</div>
-    <div class="row wrapr" style="margin-bottom:12px"><div class="seg"><button data-sks="1" class="${onlySem ? "on" : ""}">Ce semestre (${sem})</button><button data-sks="0" class="${onlySem ? "" : "on"}">Tout le cursus</button></div><span class="spacer"></span><span class="muted small">Mis à jour le ${new Date(sk.updated).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</span></div>
-    <div class="list">${sk.list.map(c => {
-      const ras = c.ra.filter(r => !onlySem || r.sem.includes(sem));
-      const done = ras.filter(r => r.acquis > 0).sort((a, b) => b.acquis - a.acquis), wait = ras.filter(r => !(r.acquis > 0));
-      if (onlySem && !ras.length) return "";
+    <div class="note"><b>Comment ça marche :</b> chaque compétence a des <b>sous-compétences</b>, découpées en <b>apprentissages</b>, eux-mêmes évalués par des <b>critères</b> pendant certains cours. Un apprentissage est validé quand ${A.aas[0] ? A.aas[0].min : 50} % de ses critères sont démontrés. Tant qu'il reste des évaluations prévues, c'est rattrapable ; si ce n'est plus possible après son dernier semestre, c'est le rattrapage.</div>
+    ${urgent.length ? `<h2 class="skh">À surveiller</h2><div class="list">${urgent.map(z => `<div class="card urg"><span class="muted small">${esc(z.comp.code)} · ${esc(skShort(z.comp))}</span>${aaLine(z, cur)}</div>`).join("")}</div>` : `<div class="note" style="border-color:rgba(52,211,153,.35)">Rien d'urgent : aucun apprentissage n'est en rattrapage ni à boucler ce semestre.</div>`}
+    <div class="row wrapr" style="margin:16px 0 12px"><div class="seg"><button data-sks="1" class="${onlySem ? "on" : ""}">Évalué en ${semName}</button><button data-sks="0" class="${onlySem ? "" : "on"}">Tout le cursus</button></div><span class="spacer"></span><span class="muted small">Pitch au ${new Date(sk.updated).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</span></div>
+    <div class="list">${A.comps.map(({ c, ras }) => {
+      const shown = ras.map(y => ({ ...y, aas: y.aas.filter(z => !onlySem || inSem(z)) })).filter(y => y.aas.length);
+      if (!shown.length) return "";
+      const all = ras.flatMap(y => y.aas), k = s => all.filter(z => z.st === s).length;
+      const tags = [k("ratt") ? badge("ratt", k("ratt") + " rattrapage") : "", k("now") ? badge("now", k("now") + " à valider") : "", badge("ok", k("ok") + "/" + all.length + " validés")].join("");
       return `<div class="card sk ${c.acquis > 0 ? "on" : ""}" data-sk="${esc(c.code)}">
-        <button data-skt="${esc(c.code)}"><div class="top"><span class="code">${esc(c.code)}</span><span class="nm">${esc(c.short)}</span><span class="pct">${c.acquis > 0 ? fmtPct(c.acquis) : '<span class="muted small" style="font-weight:600">pas encore évaluée</span>'}</span></div>
-          <div class="full">${esc(c.title)}</div>
-          <div class="gauge" title="Objectif ${c.cible} %"><i style="width:${Math.min(100, c.acquis || 0)}%"></i><b style="left:${c.cible}%"></b></div></button>
-        <div class="body">
-          ${done.length ? `<div class="small muted" style="font-weight:700;margin-top:4px">Déjà validé</div>${done.map(r => `<div class="ra"><div class="h"><span>${esc(r.title)}</span><span class="v">${fmtPct(r.acquis)}</span></div><span class="dom">${esc(raDom(r.code))}</span><div class="gauge"><i style="width:${Math.min(100, r.acquis)}%"></i></div></div>`).join("")}` : ""}
-          ${wait.length ? `<div class="small muted" style="font-weight:700;margin-top:10px">${onlySem ? "À travailler ce semestre" : "Pas encore évalué"}</div>${wait.map(r => `<div class="ra wait"><div class="h"><span>${esc(r.title)}</span></div><span class="dom">${esc(raDom(r.code))}</span>${onlySem ? "" : `<span class="dom" style="margin-left:4px">${esc(r.sem.join(" · "))}</span>`}</div>`).join("")}` : ""}
+        <button data-skt="${esc(c.code)}"><div class="top"><span class="code">${esc(c.code)}</span><span class="nm">${esc(skShort(c))}</span><span class="pct">${fmtPct(c.acquis || 0)}</span></div>
+          <div class="tags">${tags}</div>
+          <div class="gauge" title="Objectif ${c.cible} % en fin de cursus"><i style="width:${Math.min(100, c.acquis || 0)}%"></i><b style="left:${c.cible}%"></b></div></button>
+        <div class="body"><div class="full">${esc(c.title)}</div>
+          ${shown.map(y => `<div class="ra"><div class="h"><span><b>${esc(y.r.title)}</b></span>${badge(y.st, y.st === "ok" ? "Validée" : y.ok + "/" + y.n)}</div><span class="dom">${esc(raDom(y.r.code))}</span>
+            <div class="aas">${y.aas.map(z => aaLine(z, cur)).join("")}</div></div>`).join("")}
         </div></div>`;
     }).join("")}</div>
-    <div style="margin-top:14px"><a class="btn ghost sm" href="https://pitch-icam.rima1.fr/fr-fr/MyCursus/Home" target="_blank" rel="noopener">Ouvrir Pitch</a></div>`;
+    <div class="row wrapr" style="margin-top:14px;gap:8px">${syncBtn}<a class="btn ghost sm" href="https://pitch-icam.rima1.fr/fr-fr/MyCursus/Home" target="_blank" rel="noopener">Ouvrir Pitch</a></div>`;
+  bindSk();
+}
+function bindSk() {
   $$("#skillsBox [data-sks]").forEach(b => b.onclick = () => { S.ui.skSem = b.dataset.sks === "1"; save(); rSkills(); });
   $$("#skillsBox [data-skt]").forEach(b => b.onclick = () => b.parentElement.classList.toggle("open"));
+  const s = $("#skSync"); if (s) s.onclick = openPitchHelp;
 }
+const BOOKMARKLET = "javascript:(()=>{var s=document.createElement('script');s.src='https://kaanposluoglu-lab.github.io/campus/pitch-sync.js?'+Date.now();document.body.appendChild(s)})()";
+function openPitchHelp() {
+  openSheet(`<h2>Actualiser depuis Pitch</h2>
+    <p class="muted small">Pitch ne laisse pas l'appli lire tes compétences directement, alors on passe par un favori qui fait le travail depuis Pitch.</p>
+    <ol class="steps"><li><b>Une seule fois</b> : glisse ce bouton dans ta barre de favoris<br><a class="btn sm pri" id="bmk" href="${BOOKMARKLET}" onclick="return false">Actualiser Campus</a><br><span class="muted small">Sur téléphone : crée un favori de n'importe quelle page, puis remplace son adresse par le code copié avec ce bouton</span> <button class="btn sm ghost" id="bmkCopy">Copier le code</button></li>
+    <li>Ouvre Pitch (connecté avec ton compte ICAM)</li>
+    <li>Clique sur le favori : il lit tout (environ 1 min) puis te propose « Envoyer à Campus »</li></ol>
+    <div class="row" style="gap:8px;margin-top:12px"><a class="btn pri" href="https://pitch-icam.rima1.fr/fr-fr/MyCursus/Home" target="_blank" rel="noopener">Ouvrir Pitch</a><button class="btn ghost" data-close>Fermer</button></div>`);
+  $("#bmkCopy").onclick = async () => { try { await navigator.clipboard.writeText(BOOKMARKLET); toast("Code copié"); } catch (e) { toast("Copie impossible"); } };
+}
+/* réception des données envoyées depuis Pitch */
+function validSkills(d) {
+  return d && Array.isArray(d.list) && d.list.length > 0 && d.list.length < 40 && d.list.every(c => typeof c.code === "string" && Array.isArray(c.ra));
+}
+window.addEventListener("message", ev => {
+  if (!/^https:\/\/pitch-icam\.rima1\.fr$/.test(ev.origin)) return;
+  const m = ev.data; if (!m || m.type !== "campus-skills" || !validSkills(m.skills)) return;
+  S.skills = m.skills; S.ui.study = "skills"; save();
+  try { ev.source.postMessage({ type: "campus-ok" }, ev.origin); } catch (e) {}
+  go("courses"); toast("Compétences mises à jour depuis Pitch");
+});
 
 /* ============ données d'exemple ============ */
 function loadDemo() {
@@ -1349,7 +1496,8 @@ const spin = document.createElement("style"); spin.textContent = "@keyframes spi
 /* ============ démarrage ============ */
 load();
 const start = (location.hash || "").slice(1);
-go(["today", "planning", "homework", "courses", "projects", "settings", "login", "chat"].includes(start) ? start : (S.ui.onboarded || S.settings.moodleToken || S.settings.hpUrl ? "today" : "login"));
+if (start === "pitch") { S.ui.study = "skills"; go("courses"); if (window.opener) { try { window.opener.postMessage({ type: "campus-ready" }, "https://pitch-icam.rima1.fr"); } catch (e) {} } }
+else go(["today", "planning", "homework", "courses", "projects", "settings", "login", "chat"].includes(start) ? start : (S.ui.onboarded || S.settings.moodleToken || S.settings.hpUrl ? "today" : "login"));
 if ((S.settings.hpUrl || S.settings.moodleIcsUrl || S.settings.moodleToken) && Date.now() - S.lastSync > 30 * 60000) syncAll(true);
 if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude|anthropic/.test(location.hostname)) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
