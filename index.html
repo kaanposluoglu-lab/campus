@@ -243,6 +243,31 @@ details summary{cursor:pointer;color:var(--mu);font-size:13px;font-weight:600}
 .clear-chat{align-self:center;margin-top:6px}
 nav.tabs button{font-size:10.5px;min-width:0}
 nav.tabs button.mid svg{color:var(--ac2)}
+
+/* compétences */
+.sk{padding:0;overflow:hidden}
+.sk > button{width:100%;text-align:left;padding:14px;display:block}
+.sk .top{display:flex;align-items:center;gap:10px}
+.sk .code{font-weight:800;font-size:12px;padding:3px 8px;border-radius:8px;background:var(--s3);color:var(--mu);flex:none}
+.sk.on .code{background:rgba(52,211,153,.15);color:var(--ok)}
+.sk .nm{font-weight:650;flex:1;min-width:0}
+.sk .pct{font-weight:800;font-variant-numeric:tabular-nums}
+.sk .full{font-size:12.5px;color:var(--mu);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sk.open .full{-webkit-line-clamp:unset}
+.gauge{position:relative;height:8px;border-radius:8px;background:var(--s3);margin-top:10px}
+.gauge i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,var(--ok),var(--ac2))}
+.gauge b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--mu);border-radius:2px}
+.sk .body{display:none;border-top:1px solid var(--line);padding:10px 14px 14px}
+.sk.open .body{display:block}
+.ra{padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.ra:last-child{border-bottom:0}
+.ra .h{display:flex;gap:8px;align-items:flex-start}
+.ra .h span{flex:1}
+.ra .v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ra .gauge{height:5px;margin-top:6px}
+.ra.wait{color:var(--mu)}
+.dom{font-size:10.5px;font-weight:700;color:var(--mu);background:var(--s2);padding:1px 6px;border-radius:6px;margin-top:4px;display:inline-block}
+.note{font-size:12.5px;color:var(--mu);background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0}
 </style>
 </head>
 <body>
@@ -278,7 +303,7 @@ nav.tabs button.mid svg{color:var(--ac2)}
     <button data-go="planning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Planning</button>
     <button data-go="chat" class="mid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 1 1 21 11.5z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg>Assistant</button>
     <button data-go="homework"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Devoirs<span class="badge" id="hwBadge" hidden></span></button>
-    <button data-go="courses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Cours</button>
+    <button data-go="courses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Études</button>
     <button data-go="projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Projets</button>
   </div>
 </nav>
@@ -712,8 +737,14 @@ function rCourses() {
     const sections = c.sections.map(s => ({ ...s, modules: s.modules.filter(m => norm(m.name).includes(q)) })).filter(s => s.modules.length);
     return sections.length ? { ...c, sections, _open: true } : null;
   }).filter(Boolean);
+  if (S.ui.study === "skills") {
+    $("#v-courses").innerHTML = `<div class="row wrapr"><h1 style="flex:1">Compétences</h1><div class="seg"><button data-study="courses">Cours</button><button data-study="skills" class="on">Compétences</button></div></div><div id="skillsBox" style="margin-top:12px"></div>`;
+    rSkills();
+    $$("#v-courses [data-study]").forEach(b => b.onclick = () => { S.ui.study = b.dataset.study; save(); rCourses(); });
+    return;
+  }
   $("#v-courses").innerHTML = `
-    <h1>Cours</h1><div class="sub">Tes ressources Moodle, rangées par matière</div>
+    <div class="row wrapr"><h1 style="flex:1">Cours</h1><div class="seg"><button data-study="courses" class="on">Cours</button><button data-study="skills">Compétences</button></div></div><div class="sub">Tes ressources Moodle, rangées par matière</div>
     ${!S.courses.length ? `<div class="empty" style="margin-top:16px"><b>Aucun cours chargé</b>Importe le fichier de tes cours Moodle (Réglages → Sauvegarde → Importer).<div style="margin-top:10px"><button class="btn pri sm" data-go="settings">Réglages</button></div></div>` : `
     <div style="margin:14px 0"><input class="search" id="cq" placeholder="Rechercher un cours ou un document…" value="${esc(courseQuery)}"></div>
     <div class="list">${list.map(c => `
@@ -729,6 +760,7 @@ function rCourses() {
   const cq = $("#cq");
   if (cq) { cq.oninput = () => { courseQuery = cq.value; const pos = cq.selectionStart; rCourses(); const n = $("#cq"); n.focus(); n.setSelectionRange(pos, pos); }; }
   $$("#v-courses [data-course]").forEach(b => b.onclick = () => b.parentElement.classList.toggle("open"));
+  $$("#v-courses [data-study]").forEach(b => b.onclick = () => { S.ui.study = b.dataset.study; save(); rCourses(); });
 }
 function modLabel(t) { return ({ resource: "Fichier", folder: "Dossier", url: "Lien", page: "Page", book: "Livre", assign: "Devoir", quiz: "Quiz", forum: "Forum" })[t] || t; }
 
@@ -1072,6 +1104,16 @@ function answer(raw) {
   if (/\b(aide|help|tu sais faire|que peux tu)\b/.test(q)) return helpText();
   if (noData) return `Je n'ai encore aucune donnée. Connecte Moodle et Hyperplanning, puis repose ta question.<div class="ans-acts"><button class="btn sm pri" data-go="login">Connecter mes comptes</button></div>`;
 
+  // --- compétences
+  if (/\b(competence|competences|pitch|portfolio|eportfolio)\b/.test(q) || /\bc\s?0?(1[0-3]|[1-9])\b/.test(q.replace(/\bc est\b/g, ""))) {
+    const sk = S.skills && S.skills.list;
+    if (!sk) return `Tes compétences ne sont pas encore chargées.<div class="ans-acts"><button class="btn sm" data-go="settings">Importer mes données</button></div>`;
+    const m = q.replace(/\bc est\b/g, "").match(/\bc\s?(\d{1,2})\b/); const one = m && sk.find(c => c.code === "C" + m[1].padStart(2, "0"));
+    if (one) return `<b>${esc(one.code)} · ${esc(one.short)}</b> : ${one.acquis > 0 ? fmtPct(one.acquis) + " validé (objectif " + one.cible + " % en fin de cursus)" : "pas encore évaluée"}.<br><span class="muted small">${esc(one.title)}</span>`;
+    const st = sk.filter(c => c.acquis > 0).sort((a, b) => b.acquis - a.acquis), no = sk.filter(c => !(c.acquis > 0));
+    return `${st.length}/${sk.length} compétences commencées, tout ce qui a été évalué est acquis 👍${st.slice(0, 3).map(c => `<div class="ans-ev" style="--c:var(--ok)"><b>${esc(c.code)}</b> ${esc(c.short)} <span class="pill">${fmtPct(c.acquis)}</span></div>`).join("")}${no.length ? `<div class="muted small" style="margin-top:8px">Pas encore évaluées : ${no.map(c => esc(c.code)).join(", ")}</div>` : ""}<div class="ans-acts"><button class="btn sm" id="goSkills">Voir mes compétences</button></div>`;
+  }
+
   // --- salle / lieu
   if (/\b(ouloc|salle|salles|amphi ou|localisation|endroit|batiment)\b/.test(q)) {
     let evs = S.hpEvents.filter(e => evMatches(e, subj) && (!tf || tf.test(hpType(e))));
@@ -1161,7 +1203,7 @@ function answer(raw) {
   return `Je n'ai pas compris 🤔 ` + helpText();
 }
 function helpText() {
-  return `Tu peux me demander par exemple :<ul class="ans-ul"><li>« J'ai quoi demain ? »</li><li>« Où est mon cours de maths ? »</li><li>« Quand est le prochain DS ? »</li><li>« Qu'est-ce que je dois rendre cette semaine ? »</li><li>« Les documents d'électronique »</li><li>« Je finis à quelle heure vendredi ? »</li></ul>`;
+  return `Tu peux me demander par exemple :<ul class="ans-ul"><li>« J'ai quoi demain ? »</li><li>« Où est mon cours de maths ? »</li><li>« Quand est le prochain DS ? »</li><li>« Qu'est-ce que je dois rendre cette semaine ? »</li><li>« Les documents d'électronique »</li><li>« Je finis à quelle heure vendredi ? »</li><li>« Où j'en suis dans mes compétences ? »</li></ul>`;
 }
 function suggestions() {
   const s = ["J'ai quoi demain ?", "Où est mon prochain cours ?", "Qu'est-ce que je dois rendre ?"];
@@ -1197,6 +1239,46 @@ function rChat() {
   $("#chatClear") && ($("#chatClear").onclick = () => { S.chat = []; save(); rChat(); });
 }
 
+
+/* ============ compétences (Pitch) ============ */
+const DOMAINES = { EEE: "Électronique", ESE: "Énergétique", HUM: "Humanités", ICT: "Stage / entreprise", MIA: "Maths, info, auto", MME: "Méca et matériaux", MEO: "Management", PROJET: "Projets", ERD: "Expérience / discernement" };
+const raDom = code => DOMAINES[(code.split("-")[1] || "")] || "";
+const fmtPct = v => (v == null ? "–" : (Math.round(v * 10) / 10).toString().replace(".", ",") + " %");
+function semestreActuel() { const m = new Date().getMonth(); return m >= 7 || m === 0 ? "BP.1" : "BP.2"; }
+function rSkills() {
+  const box = $("#skillsBox"); if (!box) return;
+  const sk = S.skills;
+  if (!sk || !sk.list) { box.innerHTML = `<div class="empty" style="margin-top:6px"><b>Aucune compétence chargée</b>Importe le fichier de tes données (Réglages → Sauvegarde → Importer).</div>`; return; }
+  const sem = semestreActuel(), onlySem = S.ui.skSem !== false;
+  const started = sk.list.filter(c => c.acquis > 0), na = sk.list.reduce((a, c) => a + (c.nonAcquis > 0 ? 1 : 0), 0);
+  const moy = started.length ? sk.list.reduce((a, c) => a + (c.acquis || 0), 0) / sk.list.length : 0;
+  const best = [...started].sort((a, b) => b.acquis - a.acquis)[0];
+  box.innerHTML = `
+    <div class="stats" style="margin-top:4px">
+      <div class="stat ok"><b>${started.length}/${sk.list.length}</b><span>compétences commencées</span></div>
+      <div class="stat"><b>${fmtPct(moy)}</b><span>en moyenne</span></div>
+      <div class="stat ${na ? "bad" : "ok"}"><b>${na}</b><span>avec du non acquis</span></div>
+    </div>
+    <div class="note">Le pourcentage, c'est la part de la compétence que tu as validée <b>sur tout ton cursus</b>. L'objectif est ${sk.list[0].cible} % à la fin du diplôme, donc c'est normal qu'il soit bas en 1re année. Tout ce qui a été évalué jusqu'ici est acquis${best ? ` ; ton point fort pour l'instant : <b>${esc(best.short)}</b>` : ""}.</div>
+    <div class="row wrapr" style="margin-bottom:12px"><div class="seg"><button data-sks="1" class="${onlySem ? "on" : ""}">Ce semestre (${sem})</button><button data-sks="0" class="${onlySem ? "" : "on"}">Tout le cursus</button></div><span class="spacer"></span><span class="muted small">Mis à jour le ${new Date(sk.updated).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</span></div>
+    <div class="list">${sk.list.map(c => {
+      const ras = c.ra.filter(r => !onlySem || r.sem.includes(sem));
+      const done = ras.filter(r => r.acquis > 0).sort((a, b) => b.acquis - a.acquis), wait = ras.filter(r => !(r.acquis > 0));
+      if (onlySem && !ras.length) return "";
+      return `<div class="card sk ${c.acquis > 0 ? "on" : ""}" data-sk="${esc(c.code)}">
+        <button data-skt="${esc(c.code)}"><div class="top"><span class="code">${esc(c.code)}</span><span class="nm">${esc(c.short)}</span><span class="pct">${c.acquis > 0 ? fmtPct(c.acquis) : '<span class="muted small" style="font-weight:600">pas encore évaluée</span>'}</span></div>
+          <div class="full">${esc(c.title)}</div>
+          <div class="gauge" title="Objectif ${c.cible} %"><i style="width:${Math.min(100, c.acquis || 0)}%"></i><b style="left:${c.cible}%"></b></div></button>
+        <div class="body">
+          ${done.length ? `<div class="small muted" style="font-weight:700;margin-top:4px">Déjà validé</div>${done.map(r => `<div class="ra"><div class="h"><span>${esc(r.title)}</span><span class="v">${fmtPct(r.acquis)}</span></div><span class="dom">${esc(raDom(r.code))}</span><div class="gauge"><i style="width:${Math.min(100, r.acquis)}%"></i></div></div>`).join("")}` : ""}
+          ${wait.length ? `<div class="small muted" style="font-weight:700;margin-top:10px">${onlySem ? "À travailler ce semestre" : "Pas encore évalué"}</div>${wait.map(r => `<div class="ra wait"><div class="h"><span>${esc(r.title)}</span></div><span class="dom">${esc(raDom(r.code))}</span>${onlySem ? "" : `<span class="dom" style="margin-left:4px">${esc(r.sem.join(" · "))}</span>`}</div>`).join("")}` : ""}
+        </div></div>`;
+    }).join("")}</div>
+    <div style="margin-top:14px"><a class="btn ghost sm" href="https://pitch-icam.rima1.fr/fr-fr/MyCursus/Home" target="_blank" rel="noopener">Ouvrir Pitch</a></div>`;
+  $$("#skillsBox [data-sks]").forEach(b => b.onclick = () => { S.ui.skSem = b.dataset.sks === "1"; save(); rSkills(); });
+  $$("#skillsBox [data-skt]").forEach(b => b.onclick = () => b.parentElement.classList.toggle("open"));
+}
+
 /* ============ données d'exemple ============ */
 function loadDemo() {
   const m = monday(new Date()), at = (d, h, mi = 0) => { const x = addDays(m, d); x.setHours(Math.floor(h), mi + Math.round((h % 1) * 60), 0, 0); return x.getTime(); };
@@ -1230,6 +1312,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-toggle]"); if (t) { toggleHw(t.dataset.toggle); return; }
   const d = e.target.closest("[data-delhw]"); if (d) { S.homework = S.homework.filter(x => x.id !== d.dataset.delhw); save(); render(); toast("Devoir supprimé"); return; }
   const op = e.target.closest("[data-openp]"); if (op) { openProject = op.dataset.openp; go("projects"); return; }
+  if (e.target.closest("#goSkills")) { S.ui.study = "skills"; save(); go("courses"); return; }
   if (e.target.closest("[data-close]") || e.target === $("#sheetBg")) closeSheet();
 });
 document.addEventListener("keydown", e => {
@@ -1256,6 +1339,7 @@ $("#jsonIn").onchange = async ev => {
     if (j.moodleDone) S.moodleDone = j.moodleDone;
     if (j.aliases) S.settings.aliases = j.aliases;
     if (Array.isArray(j.courses)) S.courses = j.courses;
+    if (j.skills && Array.isArray(j.skills.list)) S.skills = j.skills;
     save(); render(); toast("Sauvegarde importée");
   } catch (e) { toast("Fichier de sauvegarde illisible"); }
   ev.target.value = "";
