@@ -1411,7 +1411,15 @@ function openPitchHelp() {
     <ol class="steps"><li><b>Une seule fois</b> : glisse ce bouton dans ta barre de favoris<br><a class="btn sm pri" id="bmk" href="${BOOKMARKLET}" onclick="return false">Actualiser Campus</a><br><span class="muted small">Sur téléphone : crée un favori de n'importe quelle page, puis remplace son adresse par le code copié avec ce bouton</span> <button class="btn sm ghost" id="bmkCopy">Copier le code</button></li>
     <li>Ouvre Pitch (connecté avec ton compte ICAM)</li>
     <li>Clique sur le favori : il lit tout (environ 1 min) puis te propose « Envoyer à Campus »</li></ol>
-    <div class="row" style="gap:8px;margin-top:12px"><a class="btn pri" href="https://pitch-icam.rima1.fr/fr-fr/MyCursus/Home" target="_blank" rel="noopener">Ouvrir Pitch</a><button class="btn ghost" data-close>Fermer</button></div>`);
+    <div class="row" style="gap:8px;margin-top:12px"><a class="btn pri" href="https://pitch-icam.rima1.fr/fr-fr/MyCursus/Home" target="_blank" rel="noopener">Ouvrir Pitch</a><button class="btn ghost" data-close>Fermer</button></div>
+    <details style="margin-top:14px"><summary class="muted small" style="cursor:pointer">Campus ne reçoit rien ? Coller les données copiées depuis Pitch</summary>
+      <textarea id="pitchPaste" class="inp" rows="3" placeholder="Colle ici (Ctrl+V)" style="margin-top:8px;width:100%;font-size:12px"></textarea>
+      <button class="btn sm pri" id="pitchPasteGo" style="margin-top:8px">Importer</button></details>`);
+  $("#pitchPasteGo").onclick = () => {
+    try { const j = JSON.parse($("#pitchPaste").value.trim()); const d = j.campusSkills || j.skills || j;
+      if (!validSkills(d)) throw 0; S.skills = d; S.ui.study = "skills"; save(); closeSheet(); go("courses"); toast("Compétences mises à jour depuis Pitch");
+    } catch (e) { toast("Ce n'est pas le texte copié depuis Pitch"); }
+  };
   $("#bmkCopy").onclick = async () => { try { await navigator.clipboard.writeText(BOOKMARKLET); toast("Code copié"); } catch (e) { toast("Copie impossible"); } };
 }
 /* réception des données envoyées depuis Pitch */

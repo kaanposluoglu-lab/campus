@@ -46,8 +46,9 @@
           }, function (d) { prog("Critères : " + d + "/" + allAA.length); }).then(function () {
             var miss = allAA.filter(function (x) { return !x[1].crit; }).length;
             data = { updated: new Date().toISOString(), start: (P.DateFrom || "").slice(0, 10), program: P.ProgramCode, list: list };
-            show("<b>C'est lu ✓</b><div style='color:#8b93a7;font-size:12.5px;margin-top:4px'>" + list.length + " compétences, " + allRA.length + " sous-compétences, " + allAA.length + " apprentissages" + (miss ? " (" + miss + " sans détail, réessaie plus tard si besoin)" : "") + ".</div><button id='cs-send' " + btn + ">Envoyer à Campus</button>");
+            show("<b>C'est lu ✓</b><div style='color:#8b93a7;font-size:12.5px;margin-top:4px'>" + list.length + " compétences, " + allRA.length + " sous-compétences, " + allAA.length + " apprentissages" + (miss ? " (" + miss + " sans détail, réessaie plus tard si besoin)" : "") + ".</div><button id='cs-send' " + btn + ">Envoyer à Campus</button><div style='margin-top:10px;font-size:12.5px;color:#8b93a7'>Campus n'a rien reçu ? <button id='cs-copy' style='all:unset;cursor:pointer;color:#22d3ee;text-decoration:underline'>Copier les données</button> puis colle-les dans Campus (Études → Compétences → Actualiser).</div>");
             document.getElementById("cs-send").onclick = send;
+            document.getElementById("cs-copy").onclick = copy;
           });
         });
       });
@@ -56,6 +57,12 @@
     show(String(e.message) === "login" || /HTTP 40[13]/.test(e.message) ? "Tu n'es pas connecté à Pitch. Connecte-toi avec ton compte ICAM, puis reclique sur le favori." : "Pitch n'a pas répondu comme prévu (" + e.message + "). Réessaie dans un moment.");
   });
 
+  function copy() {
+    var txt = JSON.stringify({ campusSkills: data });
+    var done = function () { var b = document.getElementById("cs-copy"); if (b) b.textContent = "Copié ✓"; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
+    function fallback() { var t = document.createElement("textarea"); t.value = txt; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch (e) { } t.remove(); }
+  }
   var win, timer;
   function send() {
     win = window.open(CAMPUS + "/campus/?pitch=" + Date.now() + "#pitch", "campus");
